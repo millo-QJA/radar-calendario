@@ -1,17 +1,18 @@
 # Copia pública del calendario de ForexFactory para el Radar en la nube.
 # ForexFactory bloquea a Render (comparte su dirección con muchas webs); GitHub sí puede descargarlo.
 # Solo guarda el calendario (datos públicos): nada del Radar, ninguna clave.
+# También da un toque al Radar para que Render no lo duerma (se duerme tras 15 min sin visitas).
 name: calendario
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"     # cada 15 minutos
+    - cron: "3,13,23,33,43,53 * * * *"     # cada 10 minutos
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   copiar:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Descargar el calendario de la semana
@@ -26,3 +27,11 @@ jobs:
           git add ff_calendar_thisweek.json
           git diff --cached --quiet || git commit -qm "calendario $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q
+      - name: Mantener despierto el Radar
+        if: always()
+        run: |
+          # dos toques separados por 5 min: aunque GitHub retrase la tarea, no pasan 15 min sin visita
+          for i in 1 2; do
+            curl -s -o /dev/null --max-time 90 -w "toque $i: %{http_code}\n" https://noticias-forex.onrender.com/entrar || true
+            if [ $i = 1 ]; then sleep 290; fi
+          done
